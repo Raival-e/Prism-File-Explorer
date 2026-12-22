@@ -44,8 +44,8 @@ fun AppearanceContainer() {
         )
 
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            thickness = 3.dp
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            thickness = 1.dp
         )
 
         PreferenceItem(
@@ -57,8 +57,8 @@ fun AppearanceContainer() {
         )
 
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            thickness = 3.dp
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            thickness = 1.dp
         )
 
         val commonDateFormat = arrayListOf(
@@ -88,8 +88,8 @@ fun AppearanceContainer() {
         )
 
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            thickness = 3.dp
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            thickness = 1.dp
         )
 
         PreferenceItem(

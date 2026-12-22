@@ -3,6 +3,7 @@ package com.raival.compose.file.explorer.screen.main.tab.files.ui
 import android.os.Environment
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -55,7 +56,7 @@ fun BreadcrumbBar(tab: FilesTab) {
         CategoriesRow(tab)
     } else if (tab.activeFolder !is VirtualFileHolder) {
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
@@ -63,7 +64,7 @@ fun BreadcrumbBar(tab: FilesTab) {
                     tab.openFolder(tab.homeDir, false)
                 }
             ) {
-                Icon(imageVector = Icons.Rounded.Home, contentDescription = null)
+                Icon(imageVector = Icons.Rounded.Home, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             }
 
             val animationScope = rememberCoroutineScope()

@@ -54,9 +54,9 @@ class PreferencesActivity : BaseActivity() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(64.dp)
-                            .background(color = colorScheme.surfaceContainer)
-                            .padding(horizontal = 4.dp),
+                            .height(68.dp)
+                            .background(color = colorScheme.background)
+                            .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { onBackPressedDispatcher.onBackPressed() }) {
@@ -71,7 +71,7 @@ class PreferencesActivity : BaseActivity() {
                             Text(
                                 modifier = Modifier.fillMaxWidth(),
                                 text = stringResource(id = R.string.preferences),
-                                fontSize = 21.sp,
+                                fontSize = 23.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -84,7 +84,7 @@ class PreferencesActivity : BaseActivity() {
                         Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         AppearanceContainer()
                         FileListContainer()

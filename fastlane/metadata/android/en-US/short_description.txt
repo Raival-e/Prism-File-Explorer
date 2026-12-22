@@ -1,1 +1,1 @@
-full-featured and lightweight file managing app
+Full-featured and lightweight file managing app

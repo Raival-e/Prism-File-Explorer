@@ -55,16 +55,16 @@ import com.raival.compose.file.explorer.screen.main.tab.files.misc.FileMimeType.
 
 data class FileContentIcon(
     val icon: Any,
-    val backgroundColor: Color? = Color(0xFF1C439B),
-    val iconColor: Color? = Color.White,
+    val backgroundColor: Color? = Color(0xFFF0F2F5),
+    val iconColor: Color? = Color(0xFF7B838E),
 )
 
 @Composable
 private fun getContentIcon(content: ContentHolder): FileContentIcon {
     if (content.isFolder) return FileContentIcon(
         icon = Icons.Rounded.Folder,
-        backgroundColor = colorScheme.surfaceVariant,
-        iconColor = colorScheme.onSurfaceVariant
+        backgroundColor = Color.Transparent,
+        iconColor = Color(0xFF1677E8)
     )
 
     val extension = content.extension

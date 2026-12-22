@@ -31,6 +31,8 @@ import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -70,7 +73,6 @@ import com.raival.compose.file.explorer.screen.main.tab.files.holder.LocalFileHo
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.StorageDevice
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.VirtualFileHolder
 import com.raival.compose.file.explorer.screen.main.tab.files.holder.VirtualFileHolder.Companion.BOOKMARKS
-import com.raival.compose.file.explorer.screen.main.tab.files.holder.VirtualFileHolder.Companion.RECENT
 import com.raival.compose.file.explorer.screen.main.tab.files.provider.StorageProvider
 import com.raival.compose.file.explorer.screen.main.tab.files.ui.FileContentIcon
 import com.raival.compose.file.explorer.screen.main.tab.home.HomeTab
@@ -158,40 +160,55 @@ fun ColumnScope.HomeTabContentView(tab: HomeTab) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         enabledSections.forEach { section ->
             when (section.type) {
-                HomeSectionType.RECENT_FILES -> {
-                    RecentFilesSection(tab = tab, mainActivityManager = mainActivityManager)
-                }
-
-                HomeSectionType.CATEGORIES -> {
-                    CategoriesSection(tab = tab)
-                }
-
-                HomeSectionType.STORAGE -> {
+                HomeSectionType.RECENT_FILES -> Unit
+                HomeSectionType.CATEGORIES -> CategoriesSection(tab = tab)
+                HomeSectionType.STORAGE -> HomeDashboardCard {
                     StorageSection(mainActivityManager = mainActivityManager)
                 }
-
                 HomeSectionType.BOOKMARKS -> {
-                    BookmarksSection(mainActivityManager = mainActivityManager)
+                    if (globalClass.preferencesManager.bookmarks.isNotEmpty()) {
+                        HomeDashboardCard {
+                            BookmarksSection(mainActivityManager = mainActivityManager)
+                        }
+                    }
                 }
-
-                HomeSectionType.RECYCLE_BIN -> {
+                HomeSectionType.RECYCLE_BIN -> HomeDashboardCard {
                     RecycleBinSection(mainActivityManager = mainActivityManager)
                 }
-
-                HomeSectionType.JUMP_TO_PATH -> {
+                HomeSectionType.JUMP_TO_PATH -> HomeDashboardCard {
                     JumpToPathSection(mainActivityManager = mainActivityManager)
                 }
-
                 HomeSectionType.PINNED_FILES -> {
-                    PinnedFilesSection(tab = tab, mainActivityManager = mainActivityManager)
+                    if (tab.pinnedFiles.isNotEmpty()) {
+                        HomeDashboardCard {
+                            PinnedFilesSection(tab = tab, mainActivityManager = mainActivityManager)
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeDashboardCard(content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), shape)
+            .clip(shape)
+            .padding(vertical = 8.dp)
+    ) {
+        content()
     }
 }
 
@@ -225,15 +242,15 @@ fun PinnedFilesSection(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .background(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 )
                 .border(
                     width = 0.5.dp,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(18.dp)
                 )
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
         ) {
             pinnedFiles.forEachIndexed { index, it ->
                 var showDeleteOption by remember(it.uid) { mutableStateOf(false) }
@@ -276,7 +293,7 @@ fun PinnedFilesSection(
                             AsyncImage(
                                 modifier = Modifier
                                     .size(45.dp)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(RoundedCornerShape(18.dp)),
                                 model = ImageRequest
                                     .Builder(globalClass)
                                     .data(it)
@@ -290,7 +307,7 @@ fun PinnedFilesSection(
                             Box(
                                 modifier = Modifier
                                     .size(45.dp)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(RoundedCornerShape(18.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 FileContentIcon(it)
@@ -328,133 +345,6 @@ fun PinnedFilesSection(
 }
 
 @Composable
-private fun RecentFilesSection(
-    tab: HomeTab,
-    mainActivityManager: MainActivityManager
-) {
-    val context = LocalContext.current
-
-    // Recent files
-    Text(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 12.dp),
-        text = stringResource(R.string.recent_files),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-    )
-
-    if (tab.recentFiles.isEmpty()) {
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp)
-                .padding(horizontal = 12.dp, vertical = 12.dp)
-                .clickable {
-                    mainActivityManager.replaceCurrentTabWith(
-                        FilesTab(VirtualFileHolder(RECENT))
-                    )
-                },
-            text = stringResource(R.string.no_recent_files),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center
-        )
-    } else {
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            item { Space(6.dp) }
-
-            items(tab.recentFiles, key = { it.path }) {
-                Column(
-                    modifier = Modifier
-                        .size(110.dp, 140.dp)
-                        .padding(horizontal = 6.dp)
-                        .background(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                        .border(
-                            width = 0.5.dp,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .clip(RoundedCornerShape(8.dp))
-                        .combinedClickable(
-                            onClick = {
-                                it.file.open(
-                                    context = context,
-                                    anonymous = false,
-                                    skipSupportedExtensions = !globalClass.preferencesManager.useBuiltInViewer,
-                                    customMimeType = null
-                                )
-                            },
-                            onLongClick = {
-                                mainActivityManager.replaceCurrentTabWith(
-                                    FilesTab(it.file)
-                                )
-                            }
-                        )
-                ) {
-                    var useCoil by remember(it.file.uid) {
-                        mutableStateOf(canUseCoil(it.file))
-                    }
-
-                    Box(modifier = Modifier.weight(2f)) {
-                        if (useCoil) {
-                            AsyncImage(
-                                modifier = Modifier.fillMaxSize(),
-                                model = ImageRequest
-                                    .Builder(globalClass)
-                                    .data(it.file)
-                                    .build(),
-                                filterQuality = FilterQuality.Low,
-                                contentScale = ContentScale.Crop,
-                                contentDescription = null,
-                                onError = { useCoil = false }
-                            )
-                        } else {
-                            FileContentIcon(it.file)
-                        }
-                    }
-                    Box(modifier = Modifier
-                        .weight(1.2f)
-                        .padding(6.dp)
-                    ) {
-                        Text(
-                            modifier = Modifier
-                                .fillMaxSize(),
-                            text = it.name,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = true
-                        )
-                    }
-                }
-            }
-            item {
-                TextButton(
-                    onClick = {
-                        mainActivityManager.replaceCurrentTabWith(
-                            FilesTab(VirtualFileHolder(RECENT))
-                        )
-                    }
-                ) {
-                    Text(text = stringResource(R.string.more))
-                }
-            }
-
-            item { Space(6.dp) }
-        }
-    }
-}
-
-@Composable
 private fun CategoriesSection(
     tab: HomeTab
 ) {
@@ -462,47 +352,63 @@ private fun CategoriesSection(
     Text(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 12.dp),
+            .padding(horizontal = 2.dp)
+            .padding(top = 4.dp, bottom = 8.dp),
         text = stringResource(R.string.categories),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onBackground,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
     )
 
     VerticalGrid(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        columns = SimpleGridCells.Fixed(3)
+        modifier = Modifier.fillMaxWidth(),
+        columns = SimpleGridCells.Fixed(2)
     ) {
-        tab.getMainCategories().forEach {
-            Column(
-                Modifier
-                    .padding(4.dp)
-                    .background(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                    .border(
-                        width = 0.5.dp,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .clickable { it.onClick() }
-                    .padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+        tab.getMainCategories().forEach { category ->
+            val categoryStyle = when (category.name.lowercase()) {
+                "images" -> Color(0xFFFFF0E5) to Color(0xFFE88B43)
+                "videos" -> Color(0xFFFFE9EB) to Color(0xFFE45B68)
+                "audio" -> Color(0xFFF0EAFE) to Color(0xFF8C68D9)
+                "documents" -> Color(0xFFE6F1FF) to Color(0xFF1677E8)
+                "downloads" -> Color(0xFFE7F6EF) to Color(0xFF31996A)
+                "apks" -> Color(0xFFF0F2F5) to Color(0xFF657181)
+                else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.primary
+            }
+            Card(
+                modifier = Modifier
+                    .padding(6.dp)
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .clickable(onClick = category.onClick),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Icon(
-                    modifier = Modifier.padding(8.dp),
-                    imageVector = it.icon,
-                    contentDescription = null
-                )
-                Text(
-                    modifier = Modifier.basicMarquee(),
-                    text = it.name,
-                    maxLines = 1
-                )
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(categoryStyle.first, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = category.icon,
+                            contentDescription = null,
+                            tint = categoryStyle.second
+                        )
+                    }
+                    Text(
+                        modifier = Modifier.basicMarquee(),
+                        text = category.name,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                    )
+                }
             }
         }
     }
@@ -534,15 +440,15 @@ private fun StorageSection(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .background(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             )
             .border(
                 width = 0.5.dp,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(18.dp)
             )
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
     ) {
         storageList.forEachIndexed { index, device ->
             StorageDeviceView(storageDevice = device) {
@@ -563,15 +469,15 @@ private fun BookmarksSection(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .background(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 )
                 .border(
                     width = 0.5.dp,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(18.dp)
                 )
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
         ) {
             SimpleNewTabViewItem(
                 title = stringResource(R.string.bookmarks),
@@ -594,15 +500,15 @@ private fun RecycleBinSection(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .background(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             )
             .border(
                 width = 0.5.dp,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(18.dp)
             )
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
     ) {
         SimpleNewTabViewItem(
             title = stringResource(R.string.recycle_bin),
@@ -622,15 +528,15 @@ private fun JumpToPathSection(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .background(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             )
             .border(
                 width = 0.5.dp,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(18.dp)
             )
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
     ) {
         SimpleNewTabViewItem(
             title = stringResource(R.string.jump_to_path),

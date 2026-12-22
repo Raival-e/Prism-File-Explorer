@@ -17,13 +17,6 @@ object HomeSectionIds {
 fun getDefaultHomeLayout(minimalLayout: Boolean = false) = HomeLayout(
     listOf(
         HomeSectionConfig(
-            id = HomeSectionIds.RECENT_FILES,
-            type = HomeSectionType.RECENT_FILES,
-            title = globalClass.getString(R.string.recent_files),
-            isEnabled = !minimalLayout,
-            order = 0
-        ),
-        HomeSectionConfig(
             id = HomeSectionIds.CATEGORIES,
             type = HomeSectionType.CATEGORIES,
             title = globalClass.getString(R.string.categories),
@@ -74,9 +67,12 @@ data class HomeLayout(
 ) {
     // Adds missing sections for backward compatibility with older saved layouts
     fun getSections(): List<HomeSectionConfig> {
+        // Recent files has been removed from the Home dashboard. Filter it from
+        // previously saved layouts while retaining the enum for JSON compatibility.
+        val visibleSections = sections.filter { it.type != HomeSectionType.RECENT_FILES }
         // Add Pinned Files if missing (for layouts saved before v1.3.2)
-        if (sections.find { it.id == HomeSectionIds.PINNED_FILES } == null) {
-            return sections.plus(
+        if (visibleSections.find { it.id == HomeSectionIds.PINNED_FILES } == null) {
+            return visibleSections.plus(
                 HomeSectionConfig(
                     id = HomeSectionIds.PINNED_FILES,
                     type = HomeSectionType.PINNED_FILES,
@@ -86,7 +82,7 @@ data class HomeLayout(
                 )
             )
         }
-        return sections
+        return visibleSections
     }
 }
 

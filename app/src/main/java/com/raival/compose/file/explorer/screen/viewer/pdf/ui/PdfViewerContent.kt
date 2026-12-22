@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,10 +23,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.raival.compose.file.explorer.App.Companion.globalClass
 import com.raival.compose.file.explorer.R
 import com.raival.compose.file.explorer.common.isNot
@@ -31,6 +36,7 @@ import com.raival.compose.file.explorer.screen.viewer.pdf.PdfViewerInstance
 import com.raival.compose.file.explorer.screen.viewer.pdf.misc.PdfPageHolder
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import my.nanihadesuka.compose.InternalLazyColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarLayoutSide
 import my.nanihadesuka.compose.ScrollbarSettings
@@ -49,8 +55,13 @@ fun PdfViewerContent(instance: PdfViewerInstance, onBackPress: () -> Unit) {
         var showToolbars by remember { mutableStateOf(true) }
         var isLoading by remember { mutableStateOf(true) }
         var errorMessage by remember { mutableStateOf<String?>(null) }
+        var showPasswordDialog by remember { mutableStateOf(false) }
+        var password by remember { mutableStateOf("") }
+        var passwordError by remember { mutableStateOf("") }
+        var isCheckingPassword by remember { mutableStateOf(false) }
         val pdfPages = remember { mutableStateListOf<PdfPageHolder>() }
         var showInfoDialog by remember { mutableStateOf(false) }
+        val coroutineScope = rememberCoroutineScope()
 
         val listState = rememberLazyListState()
         val zoomState = rememberZoomState()
@@ -80,22 +91,94 @@ fun PdfViewerContent(instance: PdfViewerInstance, onBackPress: () -> Unit) {
             showToolbars = isFirstItemVisible
         }
 
+        fun applyPreparedDocument() {
+            defaultPageSize = Size(
+                constraints.maxWidth,
+                instance.defaultPageSize.height * constraints.maxWidth / instance.defaultPageSize.width
+            )
+            pdfPages.clear()
+            pdfPages.addAll(instance.pages)
+            isLoading = false
+            showPasswordDialog = false
+            passwordError = ""
+        }
+
         LaunchedEffect(Unit) {
-            withContext(IO) {
-                instance.prepare { success ->
-                    if (success) {
-                        defaultPageSize = Size(
-                            constraints.maxWidth,
-                            instance.defaultPageSize.height * constraints.maxWidth / instance.defaultPageSize.width
-                        )
-                        pdfPages.addAll(instance.pages)
-                        isLoading = false
-                    } else {
-                        errorMessage = globalClass.getString(R.string.failed_to_load_pdf)
-                        isLoading = false
-                    }
+            val (success, passwordRequired) = withContext(IO) {
+                instance.prepare()
+            }
+            when {
+                success -> applyPreparedDocument()
+                passwordRequired -> {
+                    isLoading = false
+                    showPasswordDialog = true
+                }
+                else -> {
+                    errorMessage = globalClass.getString(R.string.failed_to_load_pdf)
+                    isLoading = false
                 }
             }
+        }
+
+        if (showPasswordDialog) {
+            AlertDialog(
+                onDismissRequest = onBackPress,
+                title = { androidx.compose.material3.Text("Password required") },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        androidx.compose.material3.Text("Enter the password to open this PDF.")
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = {
+                                password = it
+                                passwordError = ""
+                            },
+                            label = { androidx.compose.material3.Text("PDF password") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            isError = passwordError.isNotEmpty()
+                        )
+                        if (passwordError.isNotEmpty()) {
+                            androidx.compose.material3.Text(
+                                text = passwordError,
+                                color = colorScheme.error,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = password.isNotEmpty() && !isCheckingPassword,
+                        onClick = {
+                            coroutineScope.launch {
+                                isCheckingPassword = true
+                                val (success, passwordRequired) = withContext(IO) {
+                                    instance.prepare(password)
+                                }
+                                isCheckingPassword = false
+                                when {
+                                    success -> applyPreparedDocument()
+                                    passwordRequired -> passwordError = "Incorrect password. Try again."
+                                    else -> {
+                                        showPasswordDialog = false
+                                        errorMessage = globalClass.getString(R.string.failed_to_load_pdf)
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        androidx.compose.material3.Text(
+                            if (isCheckingPassword) "Checking…" else "Open"
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onBackPress) {
+                        androidx.compose.material3.Text("Cancel")
+                    }
+                }
+            )
         }
 
         DisposableEffect(Unit) {

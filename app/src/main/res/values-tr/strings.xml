@@ -1,11 +1,11 @@
 <resources>
     <!--Created by The Translator <https://play.google.com/store/apps/details?id=com.sunilpaulmathew.translator>-->
-    <string name="app_name">"Prism File Explorer"</string>
+    <string name="app_name">FileNest</string>
     <string name="root_dir">"Kök"</string>
     <string name="internal_storage">"Dahili Depolama"</string>
     <string name="storage_permission_required">"Depolama için erişim izni gereklidir"</string>
     <string name="title_activity_text_editor">"Metin Düzenleyici Ekranı"</string>
-    <string name="main_activity_title">"Prism File Explorer"</string>
+    <string name="main_activity_title">FileNest</string>
     <string name="jump_to_path">"Yola git"</string>
     <string name="destination_path">"Hedef yol"</string>
     <string name="open">"Aç"</string>

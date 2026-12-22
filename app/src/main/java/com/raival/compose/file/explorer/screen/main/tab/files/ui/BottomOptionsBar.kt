@@ -146,69 +146,7 @@ fun BottomOptionsBar(tab: FilesTab) {
         }
     }
 
-    HorizontalDivider()
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .block(shape = RectangleShape)
-            .detectVerticalSwipe(
-                onSwipeUp = {
-                    tab.toggleBookmarksDialog(true)
-                }
-            )
-    ) {
-        if (state.showEmptyRecycleBinButton) {
-            BottomOptionsBarButton(Icons.Rounded.DeleteSweep, stringResource(R.string.empty)) {
-                tab.unselectAllFiles(false)
-                tab.activeFolderContent.forEach {
-                    tab.selectedFiles[it.uniquePath] = it
-                }
-                tab.quickReloadFiles()
-                tab.toggleDeleteConfirmationDialog(true)
-            }
-        } else {
-            BottomOptionsBarButton(Icons.Rounded.AddTask, stringResource(R.string.task)) {
-                tab.toggleTasksPanel(true)
-            }
-        }
-
-        BottomOptionsBarButton(Icons.Rounded.Search, stringResource(R.string.search)) {
-            tab.toggleSearchPenal(true)
-        }
-
-        if (!state.showEmptyRecycleBinButton && state.showCreateNewContentButton) {
-            BottomOptionsBarButton(Icons.Rounded.Add, stringResource(R.string.create)) {
-                tab.toggleCreateNewFileDialog(true)
-            }
-        }
-
-        if (state.showMoreOptionsButton && tab.selectedFiles.isNotEmpty()) {
-            BottomOptionsBarButton(Icons.Rounded.SelectAll, stringResource(R.string.select_all)) {
-                if (tab.selectedFiles.size == tab.activeFolderContent.size) {
-                    tab.unselectAllFiles()
-                } else {
-                    tab.unselectAllFiles(false)
-                    tab.activeFolderContent.forEach {
-                        tab.selectedFiles[it.uniquePath] = it
-                    }
-                    tab.quickReloadFiles()
-                }
-            }
-
-            BottomOptionsBarButton(Icons.Rounded.MoreVert, stringResource(R.string.options)) {
-                tab.toggleFileOptionsMenu(tab.selectedFiles[tab.selectedFiles.keys.first()]!!)
-            }
-        } else {
-            BottomOptionsBarButton(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort)) {
-                tab.toggleSortingMenu(true)
-            }
-
-            BottomOptionsBarButton(Icons.Rounded.Bookmark, stringResource(R.string.bookmarks)) {
-                tab.toggleBookmarksDialog(true)
-            }
-        }
-    }
 }
 
 @Composable

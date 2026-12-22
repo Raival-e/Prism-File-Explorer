@@ -1,14 +1,16 @@
 package com.raival.compose.file.explorer.screen.viewer.pdf
 
+import android.graphics.pdf.LoadParams
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.text.format.Formatter
 import android.util.Size
 import com.anggrayudi.storage.extension.toDocumentFile
 import com.raival.compose.file.explorer.App.Companion.globalClass
 import com.raival.compose.file.explorer.App.Companion.logger
 import com.raival.compose.file.explorer.R
-import com.raival.compose.file.explorer.common.isNot
 import com.raival.compose.file.explorer.common.name
 import com.raival.compose.file.explorer.common.toFormattedDate
 import com.raival.compose.file.explorer.screen.viewer.ViewerInstance
@@ -17,28 +19,15 @@ import com.raival.compose.file.explorer.screen.viewer.pdf.misc.PdfPageHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
+import java.io.IOException
 
 class PdfViewerInstance(
     override val uri: Uri,
     override val id: String
 ) : ViewerInstance {
-    private val fileDescriptor = try {
-        globalClass.contentResolver.openFileDescriptor(uri, "r")
-    } catch (e: Exception) {
-        logger.logError(e)
-        null
-    }
-
-    private val pdfRenderer = fileDescriptor?.let {
-        try {
-            PdfRenderer(it)
-        } catch (e: Exception) {
-            logger.logError(e)
-            null
-        }
-    }
+    private var fileDescriptor: ParcelFileDescriptor? = null
+    private var pdfRenderer: PdfRenderer? = null
 
     val pages = arrayListOf<PdfPageHolder>()
     var defaultPageSize = Size(0, 0)
@@ -46,44 +35,75 @@ class PdfViewerInstance(
 
     private val scope = CoroutineScope(Dispatchers.IO)
     private val mutex = Mutex()
+    private var isReady = false
 
     val metadata by lazy {
         PdfMetadata(
             name = uri.name ?: globalClass.getString(R.string.unknown),
             path = uri.toString(),
-            size = fileDescriptor?.statSize ?: 0L,
+            size = uri.toDocumentFile(globalClass)?.length() ?: 0L,
             lastModified = uri.toDocumentFile(globalClass)?.lastModified() ?: 0L,
             pages = pdfRenderer?.pageCount ?: 0
         )
     }
 
-    private var isReady = false
-
-    fun prepare(onPrepared: (success: Boolean) -> Unit) {
+    /**
+     * Returns Pair(success, passwordRequired). On API 35+ PdfRenderer supports
+     * password-protected PDFs through LoadParams. Reopen the descriptor on every
+     * attempt because PdfRenderer takes ownership of a successful descriptor.
+     */
+    fun prepare(password: String? = null): Pair<Boolean, Boolean> {
         try {
-            if (!isValid()) {
-                onPrepared(false)
-                return
+            if (pdfRenderer == null) {
+                val descriptor = globalClass.contentResolver.openFileDescriptor(uri, "r")
+                    ?: return false to false
+
+                try {
+                    pdfRenderer = if (Build.VERSION.SDK_INT >= 35) {
+                        PdfRenderer(
+                            descriptor,
+                            LoadParams.Builder().setPassword(password).build()
+                        )
+                    } else {
+                        if (!password.isNullOrEmpty()) {
+                            descriptor.close()
+                            return false to false
+                        }
+                        PdfRenderer(descriptor)
+                    }
+                    fileDescriptor = descriptor
+                } catch (error: SecurityException) {
+                    descriptor.close()
+                    if (Build.VERSION.SDK_INT >= 35) return false to true
+                    logger.logError(error)
+                    return false to false
+                } catch (error: Exception) {
+                    descriptor.close()
+                    throw error
+                }
             }
 
             if (!isReady) {
+                val renderer = pdfRenderer ?: return false to false
                 pages.clear()
-
-                for (i in 0 until pdfRenderer!!.pageCount) {
-                    pages.add(PdfPageHolder(index = i))
+                repeat(renderer.pageCount) { index ->
+                    pages.add(PdfPageHolder(index = index))
                 }
 
+                if (pages.isEmpty()) return false to false
                 val samplePageIndex = if (pages.size == 1) 0 else minOf(1, pages.size - 1)
-                pdfRenderer.openPage(samplePageIndex).use { page ->
+                renderer.openPage(samplePageIndex).use { page ->
                     defaultPageSize = Size(page.width, page.height)
                 }
-
                 isReady = true
             }
-            onPrepared(true)
-        } catch (e: Exception) {
-            logger.logError(e)
-            onPrepared(false)
+            return true to false
+        } catch (error: IOException) {
+            logger.logError(error)
+            return false to false
+        } catch (error: Exception) {
+            logger.logError(error)
+            return false to false
         }
     }
 
@@ -99,8 +119,8 @@ class PdfViewerInstance(
     )
 
     fun renderPage(page: PdfPageHolder, scale: Float = 2f, onFinished: (PdfPageHolder) -> Unit) {
-        if (pdfRenderer != null) {
-            page.render(scale, scope, mutex, pdfRenderer, onFinished = { onFinished(page) })
+        pdfRenderer?.let { renderer ->
+            page.render(scale, scope, mutex, renderer, onFinished = { onFinished(page) })
         }
     }
 
@@ -108,18 +128,19 @@ class PdfViewerInstance(
         page.recycle()
     }
 
-    fun isValid(): Boolean = pdfRenderer isNot null
+    fun isValid(): Boolean = pdfRenderer != null
 
     override fun onClose() {
-        runBlocking {
-            try {
-                scope.cancel()
-                pages.forEach { it.recycle() }
-                pdfRenderer?.close()
-                fileDescriptor?.close()
-            } catch (e: Exception) {
-                logger.logError(e)
-            }
+        try {
+            scope.cancel()
+            pages.forEach { it.recycle() }
+            pdfRenderer?.close()
+            pdfRenderer = null
+            fileDescriptor = null
+        } catch (error: Exception) {
+            logger.logError(error)
+            runCatching { fileDescriptor?.close() }
+            fileDescriptor = null
         }
     }
 }
