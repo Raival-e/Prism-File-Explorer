@@ -32,7 +32,6 @@ fun ColumnScope.FilesTabContentView(tab: FilesTab) {
     InfoRow()
     HorizontalDivider(modifier = Modifier, thickness = 1.dp)
     FilesList(tab)
-    BottomOptionsBar(tab)
 }
 
 

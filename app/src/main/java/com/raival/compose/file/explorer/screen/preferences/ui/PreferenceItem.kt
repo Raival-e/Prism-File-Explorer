@@ -36,8 +36,8 @@ fun PreferenceItem(
     Row(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .padding(start = 16.dp, end = 24.dp)
-            .heightIn(min = if (supportingText == null) 56.dp else 72.dp),
+            .padding(horizontal = 18.dp)
+            .heightIn(min = if (supportingText == null) 62.dp else 78.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -73,13 +73,15 @@ fun PreferenceItem(
         leadingContent = {
             Icon(
                 imageVector = icon,
-                contentDescription = null
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
             )
         },
         label = {
             Text(
                 text = label,
-                fontSize = 16.sp
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         supportingText = if (supportingText.isEmpty()) null else {
@@ -87,7 +89,8 @@ fun PreferenceItem(
                 Text(
                     modifier = Modifier.alpha(0.7f),
                     text = supportingText,
-                    fontSize = 14.sp
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },

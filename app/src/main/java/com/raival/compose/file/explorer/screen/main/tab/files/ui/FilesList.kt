@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -183,7 +184,7 @@ private fun FilesListContent(tab: FilesTab) {
 @Composable
 fun FilesListColumns(tab: FilesTab) {
     val context = LocalContext.current
-    val selectionHighlightColor = colorScheme.surfaceContainerHigh.copy(alpha = 1f)
+    val selectionHighlightColor = colorScheme.primaryContainer
     val highlightColor = colorScheme.primary.copy(alpha = 0.05f)
 
     LazyVerticalGrid(
@@ -217,7 +218,7 @@ fun FilesListColumns(tab: FilesTab) {
 @Composable
 fun FilesListGrid(tab: FilesTab) {
     val context = LocalContext.current
-    val selectionHighlightColor = colorScheme.surfaceContainerHigh.copy(alpha = 1f)
+    val selectionHighlightColor = colorScheme.primaryContainer
     val highlightColor = colorScheme.primary.copy(alpha = 0.05f)
 
     LazyVerticalGrid(
@@ -278,13 +279,13 @@ private fun ColumnFileItem(
     Column(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(24.dp))
             .background(
-                color = if (isSelectedItem) {
-                    selectionHighlightColor
-                } else if (tab.highlightedFiles.contains(currentItemPath)) {
-                    highlightColor
-                } else {
-                    Color.Unspecified
+                color = when {
+                    isSelectedItem -> selectionHighlightColor
+                    tab.highlightedFiles.contains(currentItemPath) -> highlightColor
+                    else -> colorScheme.surface
                 }
             )
             .combinedClickable(
@@ -304,21 +305,21 @@ private fun ColumnFileItem(
                 }
             )
     ) {
-        Space(size = getFileListSpace(tab.activeFolder).dp)
+        Space(size = 2.dp)
 
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.heightIn(min = 68.dp).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             FileIcon(
                 item = item,
-                size = getFileListIconSize(tab.activeFolder).dp,
+                size = 44.dp,
                 viewConfigs = viewConfigs,
                 onClick = { toggleSelection() },
                 onLongClick = { handleLongClick(tab, currentItemPath, item, index) }
             )
 
-            Space(size = 8.dp)
+            Space(size = 10.dp)
 
             Column(Modifier.weight(1f)) {
                 val fontSize = getFileListFontSize(tab.activeFolder)
@@ -343,14 +344,18 @@ private fun ColumnFileItem(
                     isHighlighted = tab.highlightedFiles.contains(currentItemPath)
                 )
             }
+
+            if (isSelectedItem) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    tint = colorScheme.primary,
+                    contentDescription = "Selected",
+                    modifier = Modifier.size(26.dp)
+                )
+            }
         }
 
-        Space(size = getFileListSpace(tab.activeFolder).dp)
-
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 56.dp),
-            thickness = 0.5.dp
-        )
+        Space(size = 1.dp)
     }
 }
 
@@ -598,7 +603,7 @@ private fun FileDetails(
     Text(
         modifier = Modifier.alpha(0.7f),
         text = details,
-        fontSize = (fontSize - 4).sp,
+        fontSize = 12.sp,
         maxLines = 1,
         lineHeight = (fontSize + 2).sp,
         overflow = TextOverflow.Ellipsis,
@@ -661,11 +666,7 @@ private fun handleLongClick(
 
     tab.selectedFiles[currentItemPath] = item
 
-    if ((isFirstSelection && preferencesManager.showFileOptionMenuOnLongClick)
-        || !isNewSelection
-    ) {
-        tab.toggleFileOptionsMenu(item)
-    }
+    // Long-press only selects the item. All actions are available from the toolbar overflow menu.
 
     if (isNewSelection) {
         if (tab.lastSelectedFileIndex >= 0) {

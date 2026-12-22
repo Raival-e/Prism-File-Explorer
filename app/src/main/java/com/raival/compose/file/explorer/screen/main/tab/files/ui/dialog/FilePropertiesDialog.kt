@@ -84,7 +84,7 @@ fun FilePropertiesDialog(
     onDismissRequest: () -> Unit
 ) {
     if (show) {
-        val selection = tab.selectedFiles.map { it.value }.toList()
+        val selection = tab.selectedFiles.map { it.value }.toList().ifEmpty { listOf(tab.activeFolder) }
         val contentPropertiesProvider = remember { ContentPropertiesProvider(selection) }
         val uiState by contentPropertiesProvider.uiState.collectAsState()
 

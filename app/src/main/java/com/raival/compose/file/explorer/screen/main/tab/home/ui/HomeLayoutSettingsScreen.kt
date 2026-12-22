@@ -114,7 +114,7 @@ fun HomeLayoutSettingsScreen(
                     getDefaultHomeLayout()
                 }.getSections().sortedBy { it.order }
 
-                sections.addAll(config)
+                sections.addAll(config.filter { it.type != HomeSectionType.RECENT_FILES })
             }
         }
 

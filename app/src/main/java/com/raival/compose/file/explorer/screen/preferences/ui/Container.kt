@@ -1,6 +1,8 @@
 package com.raival.compose.file.explorer.screen.preferences.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,10 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.raival.compose.file.explorer.common.block
 
 @Composable
 fun Container(
@@ -33,38 +35,42 @@ fun Container(
     content: @Composable () -> Unit
 ) {
     var expanded by remember { mutableStateOf(true) }
+    val cardShape = RoundedCornerShape(22.dp)
+    val contentShape = RoundedCornerShape(16.dp)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(4.dp)
-            .block(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                borderSize = 0.dp,
-                shape = RoundedCornerShape(6.dp)
-            )
+            .padding(horizontal = 14.dp, vertical = 7.dp)
+            .background(MaterialTheme.colorScheme.surface, cardShape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), cardShape)
+            .clip(cardShape)
             .padding(12.dp)
     ) {
         Row(
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
                 .clickable(
                     interactionSource = null,
                     indication = null,
                     onClick = { expanded = !expanded }
-                ),
+                )
+                .padding(start = 8.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 modifier = Modifier.weight(1f),
                 text = title,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             IconButton(onClick = { expanded = !expanded }) {
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null
+                    contentDescription = if (expanded) "Collapse $title" else "Expand $title",
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -73,11 +79,10 @@ fun Container(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .block(
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        borderSize = 0.dp
-                    ),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(top = 8.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f), contentShape)
+                    .clip(contentShape),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 content()
             }
